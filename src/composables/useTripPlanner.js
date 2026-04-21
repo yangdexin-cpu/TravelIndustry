@@ -2,6 +2,7 @@ import { ref, computed, watch } from 'vue'
 import { getDestinationById } from '../data/destinations'
 
 const STORAGE_KEY = 'yuntu-planner-items'
+const TOTAL_DAYS = 5
 
 function loadItems() {
   try {
@@ -9,13 +10,26 @@ function loadItems() {
     if (!raw) return []
     const parsed = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
-    return parsed
+    
+    const validItems = parsed
       .filter((x) => x && typeof x.destId === 'string' && typeof x.day === 'number')
+      .filter((x) => x.day >= 1 && x.day <= TOTAL_DAYS)
       .map((x) => ({
         destId: x.destId,
-        day: Math.min(7, Math.max(1, x.day)),
+        day: x.day,
         order: typeof x.order === 'number' ? x.order : 0,
       }))
+    
+    const outOfRangeItems = parsed.filter(
+      (x) => x && typeof x.destId === 'string' && typeof x.day === 'number' && 
+      (x.day < 1 || x.day > TOTAL_DAYS)
+    )
+    
+    if (outOfRangeItems.length > 0) {
+      console.warn(`Found ${outOfRangeItems.length} items with invalid day values (1-${TOTAL_DAYS}), they have been filtered out.`)
+    }
+    
+    return validItems
   } catch {
     return []
   }
@@ -38,7 +52,7 @@ function getMaxOrderForDay(day) {
 }
 
 export function useTripPlanner() {
-  const totalDays = 5
+  const totalDays = TOTAL_DAYS
 
   const enriched = computed(() =>
     items.value.map((row) => {
@@ -49,7 +63,7 @@ export function useTripPlanner() {
 
   const byDay = computed(() => {
     const map = {}
-    for (let d = 1; d <= totalDays; d++) {
+    for (let d = 1; d <= TOTAL_DAYS; d++) {
       const dayItems = enriched.value
         .filter((row) => row.dest && row.day === d)
         .sort((a, b) => a.order - b.order)
@@ -60,7 +74,7 @@ export function useTripPlanner() {
   })
 
   function addToDay(destId, day) {
-    const d = Math.min(totalDays, Math.max(1, day))
+    const d = Math.min(TOTAL_DAYS, Math.max(1, day))
     const exists = items.value.some((x) => x.destId === destId && x.day === d)
     if (exists) return
     const maxOrder = getMaxOrderForDay(d)
@@ -72,7 +86,7 @@ export function useTripPlanner() {
   }
 
   function move(destId, fromDay, toDay) {
-    const t = Math.min(totalDays, Math.max(1, toDay))
+    const t = Math.min(TOTAL_DAYS, Math.max(1, toDay))
     const maxOrder = getMaxOrderForDay(t)
     items.value = items.value.map((x) =>
       x.destId === destId && x.day === fromDay ? { ...x, day: t, order: maxOrder + 1 } : x,
