@@ -1,9 +1,11 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { getDestinationBySlug } from '../data/destinations'
 import { useWishlist } from '../composables/useWishlist'
 import { useTripPlanner } from '../composables/useTripPlanner'
+import { useCart } from '../composables/useCart'
+import MapView from '../components/MapView.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -12,6 +14,9 @@ const dest = computed(() => getDestinationBySlug(route.params.slug))
 
 const { has, toggle } = useWishlist()
 const { totalDays, addToDay } = useTripPlanner()
+const { isInCart, addToCart, getQuantity } = useCart()
+
+const showAdded = ref(false)
 
 const plannerDay = computed({
   get: () => String(route.query.day ?? '1'),
@@ -24,6 +29,15 @@ function addToPlanner() {
   if (!dest.value) return
   const day = Number(plannerDay.value) || 1
   addToDay(dest.value.id, day)
+}
+
+function handleAddToCart(quantity = 1) {
+  if (!dest.value) return
+  addToCart(dest.value.id, quantity)
+  showAdded.value = true
+  setTimeout(() => {
+    showAdded.value = false
+  }, 1500)
 }
 </script>
 
@@ -60,6 +74,38 @@ function addToPlanner() {
           >
             {{ has(dest.id) ? '已收藏' : '加入收藏' }}
           </button>
+
+          <div class="cart-section" :class="{ added: isInCart(dest.id) }">
+            <div class="cart-row">
+              <span class="cart-label">加入意向单</span>
+              <div class="cart-controls">
+                <button
+                  v-if="isInCart(dest.id)"
+                  type="button"
+                  class="mini-btn"
+                  @click="handleAddToCart(-1)"
+                >
+                  −
+                </button>
+                <span v-if="isInCart(dest.id)" class="cart-qty">
+                  {{ getQuantity(dest.id) }} 人
+                </span>
+                <button
+                  type="button"
+                  class="mini-btn"
+                  @click="handleAddToCart(1)"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <Transition name="fade">
+              <div v-if="showAdded" class="added-toast">
+                ✓ 已加入意向单
+              </div>
+            </Transition>
+          </div>
+
           <div class="planner-row">
             <label class="day-label" for="day-select">加入行程第</label>
             <select id="day-select" v-model="plannerDay" class="day-select">
@@ -74,6 +120,18 @@ function addToPlanner() {
         </div>
       </div>
     </div>
+
+    <section class="map-section card">
+      <h2 class="section-title">位置地图</h2>
+      <p class="section-lead">查看 {{ dest.name }} 的地理位置，点击地图可在 OpenStreetMap 中查看详细信息。</p>
+      <MapView
+        :lat="dest.lat"
+        :lng="dest.lng"
+        :name="dest.name"
+        :zoom="11"
+        height="320px"
+      />
+    </section>
 
     <div class="two-col">
       <section class="card block">
@@ -92,6 +150,9 @@ function addToPlanner() {
           <li>所有价格为演示数据，不代表真实报价。</li>
         </ul>
         <RouterLink to="/planner" class="btn btn-warm full-link">打开我的行程表</RouterLink>
+        <RouterLink to="/cart" class="btn btn-ghost full-link" style="margin-top: 0.5rem;">
+          查看意向单
+        </RouterLink>
       </aside>
     </div>
   </article>
@@ -317,5 +378,102 @@ function addToPlanner() {
 
 .full-link:hover {
   text-decoration: none;
+}
+
+.map-section {
+  padding: 1.5rem;
+}
+
+.map-section .section-title {
+  margin-bottom: 0.25rem;
+}
+
+.map-section .section-lead {
+  margin: 0 0 1rem;
+}
+
+.cart-section {
+  padding: 0.75rem 1rem;
+  background: #fafcfc;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  position: relative;
+}
+
+.cart-section.added {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-soft);
+}
+
+.cart-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cart-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.cart-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mini-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-accent);
+  background: #fff;
+  color: var(--color-accent);
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mini-btn:hover {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.cart-qty {
+  min-width: 3rem;
+  text-align: center;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.added-toast {
+  position: absolute;
+  top: -2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-accent);
+  color: #fff;
+  padding: 0.35rem 0.85rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(13, 107, 107, 0.3);
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-4px);
 }
 </style>
