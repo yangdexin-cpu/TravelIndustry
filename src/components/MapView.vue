@@ -61,6 +61,34 @@ const mapTiles = computed(() => {
     attribution: '© OpenStreetMap contributors',
   }
 })
+
+const routePath = computed(() => {
+  if (props.waypoints.length < 2) return ''
+
+  const points = props.waypoints.map((_, i) => {
+    const spacing = 380 / (props.waypoints.length - 1 || 1)
+    const x = 20 + i * spacing
+    const y = 60 + Math.sin(i * 0.8) * 30 + (i % 2 === 0 ? 10 : 0)
+    return { x, y }
+  })
+
+  let path = `M ${points[0].x} ${points[0].y}`
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1]
+    const curr = points[i]
+    const cpX = (prev.x + curr.x) / 2
+    path += ` Q ${prev.x + (curr.x - prev.x) * 0.3} ${prev.y + 20}, ${cpX} ${(prev.y + curr.y) / 2 + 15}`
+    path += ` T ${curr.x} ${curr.y}`
+  }
+  return path
+})
+
+function getMarkerTransform(index) {
+  const spacing = 380 / (props.waypoints.length - 1 || 1)
+  const x = 20 + index * spacing
+  const y = 60 + Math.sin(index * 0.8) * 30 + (index % 2 === 0 ? 10 : 0)
+  return `translate(${x}, ${y})`
+}
 </script>
 
 <template>
@@ -72,7 +100,7 @@ const mapTiles = computed(() => {
       class="map-link"
     >
       <div class="map-placeholder">
-        <div class="map-tile" v-if="waypoints.length > 0">
+        <div v-if="waypoints.length > 0" class="map-tile">
           <div class="route-visual">
             <svg class="route-svg" viewBox="0 0 400 200">
               <defs>
@@ -118,15 +146,15 @@ const mapTiles = computed(() => {
               </div>
             </div>
           </div>
-          <div v-else class="map-content">
-            <div class="map-marker">
-              <div class="pin">📍</div>
-            </div>
-            <div class="map-info">
-              <h4 v-if="name">{{ name }}</h4>
-              <p class="coords">坐标: {{ lat.toFixed(4) }}, {{ lng.toFixed(4) }}</p>
-              <p class="map-hint">点击查看 OpenStreetMap 详细地图</p>
-            </div>
+        </div>
+        <div v-else class="map-content">
+          <div class="map-marker">
+            <div class="pin">📍</div>
+          </div>
+          <div class="map-info">
+            <h4 v-if="name">{{ name }}</h4>
+            <p class="coords">坐标: {{ lat.toFixed(4) }}, {{ lng.toFixed(4) }}</p>
+            <p class="map-hint">点击查看 OpenStreetMap 详细地图</p>
           </div>
         </div>
         <div class="map-attribution">
@@ -136,38 +164,6 @@ const mapTiles = computed(() => {
     </a>
   </div>
 </template>
-
-<script setup>
-import { computed } from 'vue'
-
-const routePath = computed(() => {
-  if (props.waypoints.length < 2) return ''
-
-  const points = props.waypoints.map((_, i) => {
-    const spacing = 380 / (props.waypoints.length - 1 || 1)
-    const x = 20 + i * spacing
-    const y = 60 + Math.sin(i * 0.8) * 30 + (i % 2 === 0 ? 10 : 0)
-    return { x, y }
-  })
-
-  let path = `M ${points[0].x} ${points[0].y}`
-  for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1]
-    const curr = points[i]
-    const cpX = (prev.x + curr.x) / 2
-    path += ` Q ${prev.x + (curr.x - prev.x) * 0.3} ${prev.y + 20}, ${cpX} ${(prev.y + curr.y) / 2 + 15}`
-    path += ` T ${curr.x} ${curr.y}`
-  }
-  return path
-})
-
-function getMarkerTransform(index) {
-  const spacing = 380 / (props.waypoints.length - 1 || 1)
-  const x = 20 + index * spacing
-  const y = 60 + Math.sin(index * 0.8) * 30 + (index % 2 === 0 ? 10 : 0)
-  return `translate(${x}, ${y})`
-}
-</script>
 
 <style scoped>
 .map-container {
