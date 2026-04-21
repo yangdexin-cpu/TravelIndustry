@@ -3,7 +3,6 @@ import { getDestinationById } from '../data/destinations'
 
 const STORAGE_KEY = 'yuntu-planner-items'
 
-/** 行程项：目的地 id + 在第几天 */
 function loadItems() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -12,7 +11,11 @@ function loadItems() {
     if (!Array.isArray(parsed)) return []
     return parsed
       .filter((x) => x && typeof x.destId === 'string' && typeof x.day === 'number')
-      .map((x) => ({ destId: x.destId, day: Math.min(7, Math.max(1, x.day)) }))
+      .map((x) => ({
+        destId: x.destId,
+        day: Math.min(7, Math.max(1, x.day)),
+        order: typeof x.order === 'number' ? x.order : 0,
+      }))
   } catch {
     return []
   }
@@ -28,6 +31,12 @@ watch(
   { deep: true },
 )
 
+function getMaxOrderForDay(day) {
+  const dayItems = items.value.filter((x) => x.day === day)
+  if (dayItems.length === 0) return 0
+  return Math.max(...dayItems.map((x) => x.order))
+}
+
 export function useTripPlanner() {
   const totalDays = 5
 
@@ -40,12 +49,12 @@ export function useTripPlanner() {
 
   const byDay = computed(() => {
     const map = {}
-    for (let d = 1; d <= totalDays; d++) map[d] = []
-    for (const row of enriched.value) {
-      if (!row.dest) continue
-      const day = row.day
-      if (!map[day]) map[day] = []
-      map[day].push(row.dest)
+    for (let d = 1; d <= totalDays; d++) {
+      const dayItems = enriched.value
+        .filter((row) => row.dest && row.day === d)
+        .sort((a, b) => a.order - b.order)
+        .map((row) => ({ ...row.dest, order: row.order }))
+      map[d] = dayItems
     }
     return map
   })
@@ -54,7 +63,8 @@ export function useTripPlanner() {
     const d = Math.min(totalDays, Math.max(1, day))
     const exists = items.value.some((x) => x.destId === destId && x.day === d)
     if (exists) return
-    items.value = [...items.value, { destId, day: d }]
+    const maxOrder = getMaxOrderForDay(d)
+    items.value = [...items.value, { destId, day: d, order: maxOrder + 1 }]
   }
 
   function remove(destId, day) {
@@ -63,9 +73,70 @@ export function useTripPlanner() {
 
   function move(destId, fromDay, toDay) {
     const t = Math.min(totalDays, Math.max(1, toDay))
+    const maxOrder = getMaxOrderForDay(t)
     items.value = items.value.map((x) =>
-      x.destId === destId && x.day === fromDay ? { ...x, day: t } : x,
+      x.destId === destId && x.day === fromDay ? { ...x, day: t, order: maxOrder + 1 } : x,
     )
+  }
+
+  function moveUp(destId, day) {
+    const dayItems = items.value.filter((x) => x.day === day).sort((a, b) => a.order - b.order)
+    const currentIndex = dayItems.findIndex((x) => x.destId === destId)
+    if (currentIndex <= 0) return
+
+    const currentItem = dayItems[currentIndex]
+    const prevItem = dayItems[currentIndex - 1]
+
+    items.value = items.value.map((x) => {
+      if (x.destId === destId && x.day === day) {
+        return { ...x, order: prevItem.order }
+      }
+      if (x.destId === prevItem.destId && x.day === day) {
+        return { ...x, order: currentItem.order }
+      }
+      return x
+    })
+  }
+
+  function moveDown(destId, day) {
+    const dayItems = items.value.filter((x) => x.day === day).sort((a, b) => a.order - b.order)
+    const currentIndex = dayItems.findIndex((x) => x.destId === destId)
+    if (currentIndex === -1 || currentIndex >= dayItems.length - 1) return
+
+    const currentItem = dayItems[currentIndex]
+    const nextItem = dayItems[currentIndex + 1]
+
+    items.value = items.value.map((x) => {
+      if (x.destId === destId && x.day === day) {
+        return { ...x, order: nextItem.order }
+      }
+      if (x.destId === nextItem.destId && x.day === day) {
+        return { ...x, order: currentItem.order }
+      }
+      return x
+    })
+  }
+
+  function copyFromPreviousDay(day) {
+    if (day <= 1) return
+    const prevDay = day - 1
+    const prevDayItems = items.value.filter((x) => x.day === prevDay)
+    const maxOrder = getMaxOrderForDay(day)
+
+    const newItems = prevDayItems.map((item, index) => ({
+      destId: item.destId,
+      day: day,
+      order: maxOrder + 1 + index,
+    }))
+
+    const existingIds = new Set(items.value.filter((x) => x.day === day).map((x) => x.destId))
+    const itemsToAdd = newItems.filter((item) => !existingIds.has(item.destId))
+
+    items.value = [...items.value, ...itemsToAdd]
+  }
+
+  function clearDay(day) {
+    items.value = items.value.filter((x) => x.day !== day)
   }
 
   function clear() {
@@ -80,6 +151,10 @@ export function useTripPlanner() {
     addToDay,
     remove,
     move,
+    moveUp,
+    moveDown,
+    copyFromPreviousDay,
+    clearDay,
     clear,
   }
 }
