@@ -14,7 +14,7 @@ const dest = computed(() => getDestinationBySlug(route.params.slug))
 
 const { has, toggle } = useWishlist()
 const { totalDays, addToDay } = useTripPlanner()
-const { isInCart, addToCart, getQuantity } = useCart()
+const { isInCart, addToCart, getQuantity, updateQuantity } = useCart()
 
 const showAdded = ref(false)
 
@@ -31,9 +31,25 @@ function addToPlanner() {
   addToDay(dest.value.id, day)
 }
 
-function handleAddToCart(quantity = 1) {
+function handleAddToCart(delta = 1) {
   if (!dest.value) return
-  addToCart(dest.value.id, quantity)
+  const destId = dest.value.id
+  const currentQty = getQuantity(destId)
+
+  if (delta > 0) {
+    if (currentQty === 0) {
+      addToCart(destId, 1)
+    } else {
+      const newQty = Math.min(10, currentQty + delta)
+      updateQuantity(destId, newQty)
+    }
+  } else if (delta < 0) {
+    if (currentQty > 0) {
+      const newQty = Math.max(1, currentQty + delta)
+      updateQuantity(destId, newQty)
+    }
+  }
+
   showAdded.value = true
   setTimeout(() => {
     showAdded.value = false
