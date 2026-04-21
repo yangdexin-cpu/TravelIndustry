@@ -4,7 +4,18 @@ import { RouterLink } from 'vue-router'
 import { destinations } from '../data/destinations'
 import { useTripPlanner } from '../composables/useTripPlanner'
 
-const { totalDays, byDay, addToDay, remove, move, clear } = useTripPlanner()
+const {
+  totalDays,
+  byDay,
+  addToDay,
+  remove,
+  move,
+  moveUp,
+  moveDown,
+  copyFromPreviousDay,
+  clearDay,
+  clear,
+} = useTripPlanner()
 
 const pickId = ref(destinations[0]?.id ?? '')
 const pickDay = ref(1)
@@ -23,6 +34,34 @@ function onMove(destId, fromDay, event) {
   if (!Number.isFinite(to)) return
   move(destId, fromDay, to)
   event.target.value = String(fromDay)
+}
+
+function handleMoveUp(destId, day) {
+  moveUp(destId, day)
+}
+
+function handleMoveDown(destId, day) {
+  moveDown(destId, day)
+}
+
+function handleCopyPrev(day) {
+  copyFromPreviousDay(day)
+}
+
+function handleClearDay(day) {
+  clearDay(day)
+}
+
+function canMoveUp(place, day) {
+  const dayList = byDay.value[day]
+  const index = dayList.findIndex((p) => p.id === place.id)
+  return index > 0
+}
+
+function canMoveDown(place, day) {
+  const dayList = byDay.value[day]
+  const index = dayList.findIndex((p) => p.id === place.id)
+  return index < dayList.length - 1
 }
 </script>
 
@@ -59,8 +98,31 @@ function onMove(destId, fromDay, event) {
     <div class="board">
       <div v-for="day in totalDays" :key="day" class="day-col card">
         <header class="day-head">
-          <span class="day-badge">Day {{ day }}</span>
-          <span class="day-title">第 {{ day }} 天</span>
+          <div class="day-head-left">
+            <span class="day-badge">Day {{ day }}</span>
+            <span class="day-title">第 {{ day }} 天</span>
+          </div>
+          <div class="day-head-actions">
+            <button
+              v-if="day > 1"
+              type="button"
+              class="mini-action-btn"
+              :disabled="byDay[day - 1].length === 0"
+              aria-label="复制前一天安排"
+              @click="handleCopyPrev(day)"
+            >
+              📋
+            </button>
+            <button
+              v-if="byDay[day].length > 0"
+              type="button"
+              class="mini-action-btn"
+              aria-label="清空当天"
+              @click="handleClearDay(day)"
+            >
+              🗑️
+            </button>
+          </div>
         </header>
         <ul class="day-list">
           <li v-for="place in byDay[day]" :key="place.slug + day" class="day-item">
@@ -72,6 +134,26 @@ function onMove(destId, fromDay, event) {
               </div>
             </div>
             <div class="place-tools">
+              <div class="reorder-btns">
+                <button
+                  type="button"
+                  class="reorder-btn"
+                  :disabled="!canMoveUp(place, day)"
+                  aria-label="上移"
+                  @click="handleMoveUp(place.id, day)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="reorder-btn"
+                  :disabled="!canMoveDown(place, day)"
+                  aria-label="下移"
+                  @click="handleMoveDown(place.id, day)"
+                >
+                  ↓
+                </button>
+              </div>
               <label class="sr-only" :for="`move-${place.slug}-${day}`">移动到</label>
               <select
                 :id="`move-${place.slug}-${day}`"
@@ -93,7 +175,9 @@ function onMove(destId, fromDay, event) {
               </button>
             </div>
           </li>
-          <li v-if="byDay[day].length === 0" class="empty-day">本日暂无安排</li>
+          <li v-if="byDay[day].length === 0" class="empty-day">
+            {{ day > 1 ? '点击 📋 复制前一天安排' : '本日暂无安排' }}
+          </li>
         </ul>
       </div>
     </div>
@@ -172,7 +256,19 @@ function onMove(destId, fromDay, event) {
   background: linear-gradient(90deg, var(--color-accent-soft), transparent);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
+}
+
+.day-head-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.day-head-actions {
+  display: flex;
+  gap: 0.25rem;
 }
 
 .day-badge {
@@ -184,6 +280,62 @@ function onMove(destId, fromDay, event) {
 
 .day-title {
   font-weight: 600;
+}
+
+.mini-action-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.mini-action-btn:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.mini-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.reorder-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.reorder-btn {
+  width: 1.5rem;
+  height: 1rem;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-muted);
+  transition: all 0.15s ease;
+}
+
+.reorder-btn:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.reorder-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
 }
 
 .day-list {
