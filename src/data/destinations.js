@@ -18,6 +18,8 @@ export const destinations = [
     priceFrom: 1899,
     nights: 4,
     rating: 4.8,
+    lat: 36.0671,
+    lng: 120.3826,
     image:
       'https://images.unsplash.com/photo-1599708153386-62bf3f7b1d8e?w=800&q=80',
     highlights: ['栈桥日落', '啤酒博物馆', '崂山徒步'],
@@ -34,6 +36,8 @@ export const destinations = [
     priceFrom: 2299,
     nights: 5,
     rating: 4.9,
+    lat: 26.8721,
+    lng: 100.2299,
     image:
       'https://images.unsplash.com/photo-1528183429752-a97d0bf91b42?w=800&q=80',
     highlights: ['丽江古城', '玉龙雪山', '纳西文化'],
@@ -50,6 +54,8 @@ export const destinations = [
     priceFrom: 2699,
     nights: 5,
     rating: 4.7,
+    lat: 18.2528,
+    lng: 109.5120,
     image:
       'https://images.unsplash.com/photo-1540202404-a2f29016b523?w=800&q=80',
     highlights: ['亚龙湾', '潜水体验', '雨林温泉'],
@@ -66,6 +72,8 @@ export const destinations = [
     priceFrom: 1999,
     nights: 4,
     rating: 4.85,
+    lat: 29.1270,
+    lng: 110.4805,
     image:
       'https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=800&q=80',
     highlights: ['天门山索道', '玻璃栈道', '森林公园'],
@@ -82,6 +90,8 @@ export const destinations = [
     priceFrom: 1599,
     nights: 4,
     rating: 4.75,
+    lat: 30.5728,
+    lng: 104.0668,
     image:
       'https://images.unsplash.com/photo-1565527193789-97dcca42c94d?w=800&q=80',
     highlights: ['大熊猫基地', '宽窄巷子', '川味火锅'],
@@ -98,6 +108,8 @@ export const destinations = [
     priceFrom: 1799,
     nights: 4,
     rating: 4.8,
+    lat: 25.2741,
+    lng: 110.2883,
     image:
       'https://images.unsplash.com/photo-1528184039930-bd03976bd934?w=800&q=80',
     highlights: ['漓江竹筏', '阳朔骑行', '印象刘三姐'],

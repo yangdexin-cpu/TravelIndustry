@@ -1,6 +1,8 @@
 <script setup>
+import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useWishlist } from '../composables/useWishlist'
+import { useCart } from '../composables/useCart'
 
 const props = defineProps({
   destination: {
@@ -14,11 +16,24 @@ const props = defineProps({
 })
 
 const { has, toggle } = useWishlist()
+const { isInCart, addToCart, getQuantity } = useCart()
+
+const showAdded = ref(false)
 
 function onWishlistClick(e) {
   e.preventDefault()
   e.stopPropagation()
   toggle(props.destination.id)
+}
+
+function onAddToCart(e) {
+  e.preventDefault()
+  e.stopPropagation()
+  addToCart(props.destination.id, 1)
+  showAdded.value = true
+  setTimeout(() => {
+    showAdded.value = false
+  }, 1500)
 }
 </script>
 
@@ -67,9 +82,23 @@ function onWishlistClick(e) {
           <span class="price">¥{{ destination.priceFrom }}</span>
           <span class="nights">/ {{ destination.nights }} 晚</span>
         </div>
-        <RouterLink :to="`/destinations/${destination.slug}`" class="link">
-          查看详情 →
-        </RouterLink>
+        <div class="foot-actions">
+          <button
+            type="button"
+            class="cart-btn"
+            :class="{ added: isInCart(destination.id) }"
+            @click="onAddToCart"
+          >
+            <span v-if="showAdded">已加入 ✓</span>
+            <span v-else-if="isInCart(destination.id)">
+              {{ getQuantity(destination.id) }} 人
+            </span>
+            <span v-else>加入意向单</span>
+          </button>
+          <RouterLink :to="`/destinations/${destination.slug}`" class="link">
+            详情
+          </RouterLink>
+        </div>
       </div>
     </div>
   </article>
@@ -213,10 +242,8 @@ function onWishlistClick(e) {
 .foot {
   margin-top: auto;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 0.75rem;
-  flex-wrap: wrap;
 }
 
 .price-label {
@@ -238,9 +265,39 @@ function onWishlistClick(e) {
   color: var(--color-muted);
 }
 
-.link {
-  font-size: 0.88rem;
+.foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cart-btn {
+  padding: 0.35rem 0.85rem;
+  font: inherit;
+  font-size: 0.8rem;
   font-weight: 600;
+  border: 1px solid var(--color-accent);
+  background: #fff;
+  color: var(--color-accent);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cart-btn:hover {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.cart-btn.added {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-soft);
+}
+
+.link {
+  font-size: 0.85rem;
+  font-weight: 500;
   white-space: nowrap;
 }
 

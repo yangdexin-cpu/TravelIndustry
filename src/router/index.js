@@ -8,6 +8,18 @@ const routes = [
     meta: { title: '首页' },
   },
   {
+    path: '/login',
+    name: 'login',
+    component: () => import('../views/LoginView.vue'),
+    meta: { title: '登录' },
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('../views/RegisterView.vue'),
+    meta: { title: '注册' },
+  },
+  {
     path: '/destinations',
     name: 'destinations',
     component: () => import('../views/DestinationsView.vue'),
@@ -24,6 +36,12 @@ const routes = [
     name: 'planner',
     component: () => import('../views/PlannerView.vue'),
     meta: { title: '行程规划' },
+  },
+  {
+    path: '/cart',
+    name: 'cart',
+    component: () => import('../views/CartView.vue'),
+    meta: { title: '意向单' },
   },
   {
     path: '/bookings',
